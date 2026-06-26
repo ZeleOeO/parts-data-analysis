@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luminovo Coverage Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 2rem;
+        }
+        h1 {
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            background: linear-gradient(to right, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .card {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .kpi {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+        }
+        .kpi-val { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+        .kpi-val.success { color: var(--success); }
+        .kpi-val.warning { color: var(--warning); }
+        .kpi-val.danger { color: var(--danger); }
+        .kpi-label { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.25rem; }
+        .chart-container { position: relative; height: 350px; width: 100%; flex-grow: 1; }
+        .small-chart { height: 250px; }
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th, td { padding: 0.75rem; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-muted); font-weight: 500; }
+        .badge { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .badge.poor { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .badge.fair { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+        .badge.good { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    </style>
+</head>
+<body>
+    <h1>Luminovo Parts Data Coverage Analysis</h1>
+    
+    <div class="grid">
+        <!-- SCORECARD -->
+        <div class="card full-width">
+            <h2>Summary Scorecard</h2>
+            <div class="kpi-grid">
+                <div class="kpi">
+                    <div class="kpi-val">4,200</div>
+                    <div class="kpi-label">Total Rows</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val success">46.1%</div>
+                    <div class="kpi-label">Fully Covered (1,936)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val warning">3.3%</div>
+                    <div class="kpi-label">Partially Covered (140)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val danger">50.6%</div>
+                    <div class="kpi-label">Uncovered (2,124)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-val accent">1,040</div>
+                    <div class="kpi-label">Recoverable via Descriptions</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COVERAGE TIERS -->
+        <div class="card">
+            <h2>Coverage Tiers</h2>
+            <div class="chart-container small-chart">
+                <canvas id="tiersChart"></canvas>
+            </div>
+        </div>
+
+        <!-- FILL RATES -->
+        <div class="card">
+            <h2>Per-Field Fill Rates</h2>
+            <div class="chart-container small-chart">
+                <canvas id="fillRateChart"></canvas>
+            </div>
+        </div>
+
+        <!-- PARTIAL COMBOS -->
+        <div class="card">
+            <h2>Partial Enrichment Breakdowns</h2>
+            <div class="chart-container small-chart">
+                <canvas id="partialChart"></canvas>
+            </div>
+        </div>
+
+        <!-- DESCRIPTION MINING -->
+        <div class="card">
+            <h2>Description Mining Potential (Uncovered Rows)</h2>
+            <div class="chart-container small-chart">
+                <canvas id="miningChart"></canvas>
+            </div>
+        </div>
+
+        <!-- TENANT CHART -->
+        <div class="card full-width">
+            <h2>Coverage By Tenant</h2>
+            <div class="chart-container">
+                <canvas id="tenantChart"></canvas>
+            </div>
+        </div>
+
+        <!-- MFR CHART -->
+        <div class="card full-width">
+            <h2>Coverage By Manufacturer (>10 rows)</h2>
+            <div class="chart-container" style="height: 500px;">
+                <canvas id="mfrChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = 'Inter, sans-serif';
+        Chart.defaults.plugins.tooltip.backgroundColor = '#1e293b';
+        Chart.defaults.plugins.tooltip.titleColor = '#f8fafc';
+        Chart.defaults.plugins.tooltip.bodyColor = '#e2e8f0';
+        Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,0.1)';
+        Chart.defaults.plugins.tooltip.borderWidth = 1;
+
+        // Tiers
+        new Chart(document.getElementById('tiersChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Fully Covered (3/3)', 'Partial (1-2/3)', 'Fully Uncovered (0/3)'],
+                datasets: [{
+                    data: [1936, 140, 2124],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+
+        // Fill Rates
+        new Chart(document.getElementById('fillRateChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Package', 'Mounting', 'Pin Count'],
+                datasets: [
+                    { label: 'Filled', data: [2076, 2007, 2005], backgroundColor: '#3b82f6', borderRadius: 4 },
+                    { label: 'Missing', data: [2124, 2193, 2195], backgroundColor: '#334155', borderRadius: 4 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, max: 4200 } } }
+        });
+
+        // Partial Combos
+        new Chart(document.getElementById('partialChart'), {
+            type: 'pie',
+            data: {
+                labels: ['package + mounting', 'package + pin_count'],
+                datasets: [{
+                    data: [71, 69],
+                    backgroundColor: ['#8b5cf6', '#ec4899'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+
+        // Description Mining
+        new Chart(document.getElementById('miningChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Recoverable (Has Hint)', 'Unrecoverable'],
+                datasets: [{
+                    data: [1040, 1084],
+                    backgroundColor: ['#14b8a6', '#64748b'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+        });
+
+        // Tenant
+        const tenantData = [
+            { name: 'tenant_03', full: 350, part: 20, none: 300 },
+            { name: 'tenant_05', full: 320, part: 25, none: 336 },
+            { name: 'tenant_06', full: 323, part: 29, none: 341 },
+            { name: 'tenant_04', full: 323, part: 23, none: 379 },
+            { name: 'tenant_01', full: 316, part: 19, none: 384 },
+            { name: 'tenant_02', full: 304, part: 24, none: 384 }
+        ];
+        new Chart(document.getElementById('tenantChart'), {
+            type: 'bar',
+            data: {
+                labels: tenantData.map(d => d.name),
+                datasets: [
+                    { label: 'Full', data: tenantData.map(d => d.full), backgroundColor: '#10b981' },
+                    { label: 'Partial', data: tenantData.map(d => d.part), backgroundColor: '#f59e0b' },
+                    { label: 'None', data: tenantData.map(d => d.none), backgroundColor: '#ef4444' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+        });
+
+        // Manufacturer
+        const mfrData = [
+            { name: 'muRata', full: 13, part: 0, none: 1 },
+            { name: 'Yageo', full: 197, part: 8, none: 17 },
+            { name: 'Vishay Intertech', full: 42, part: 3, none: 3 },
+            { name: 'Murata', full: 175, part: 10, none: 15 },
+            { name: 'Vishay', full: 213, part: 13, none: 19 },
+            { name: 'Texas Instruments', full: 162, part: 13, none: 13 },
+            { name: 'STMicroelectronics', full: 778, part: 60, none: 66 },
+            { name: 'Nexperia', full: 287, part: 27, none: 24 },
+            { name: 'YAGEO Corp', full: 36, part: 2, none: 5 },
+            { name: 'Murata Mfg', full: 10, part: 2, none: 0 },
+            { name: 'ST', full: 0, part: 0, none: 294 },
+            { name: 'STMicro', full: 0, part: 0, none: 285 },
+            { name: 'SGS-Thomson', full: 0, part: 0, none: 279 },
+            { name: 'STMicro N.V.', full: 0, part: 0, none: 273 },
+            { name: 'ST Micro', full: 0, part: 0, none: 266 },
+            { name: 'Shenzhen Trading', full: 0, part: 0, none: 234 },
+            { name: 'Acme Components', full: 0, part: 0, none: 131 },
+            { name: '?', full: 0, part: 0, none: 121 },
+            { name: 'OEM Parts', full: 0, part: 0, none: 46 },
+            { name: 'Generic', full: 0, part: 0, none: 32 }
+        ];
+
+        new Chart(document.getElementById('mfrChart'), {
+            type: 'bar',
+            data: {
+                labels: mfrData.map(d => d.name),
+                datasets: [
+                    { label: 'Full', data: mfrData.map(d => d.full), backgroundColor: '#10b981' },
+                    { label: 'Partial', data: mfrData.map(d => d.part), backgroundColor: '#f59e0b' },
+                    { label: 'None', data: mfrData.map(d => d.none), backgroundColor: '#ef4444' }
+                ]
+            },
+            options: { 
+                indexAxis: 'y',
+                responsive: true, 
+                maintainAspectRatio: false, 
+                scales: { x: { stacked: true }, y: { stacked: true } },
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    </script>
+</body>
+</html>
